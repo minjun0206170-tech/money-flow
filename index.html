@@ -50,6 +50,9 @@ nav{display:flex;background:var(--card);border-radius:22px 22px 0 0;padding:8px 
 .bk{display:block;margin:4px auto 0;padding:12px 20px;font-size:14px;font-weight:600;color:var(--mute)}
 .ed{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.ed label{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:5px}.ed .fld{font-weight:600}.go[hidden]{display:none}
 .two2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;width:100%}nav .two2 .go{margin:4px 0;font-size:16px;padding:15px 8px}nav .two2 .soft{color:#1b64da}nav .two2 .red{color:#d22030}.pts{display:grid;gap:8px;background:var(--bg);border-radius:14px;padding:14px 16px;margin-bottom:16px}.pts .pill{justify-self:start;background:#fff}
+.gp{border-top:1px solid var(--line);padding:14px 0 6px}.gh{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:4px}.gh>span{font-size:18px}.gh strong,.sub strong{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.gh .pill{font-size:13px;padding:7px 11px}
+.sub{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:7px 0 7px 30px;text-align:left}.sub span{min-width:0}.sub b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sub small{font-size:13px;color:var(--mute)}.sub strong{font-size:15px;font-weight:600}.sub em{margin-left:auto;flex:none;font-style:normal;font-size:14px;font-weight:700;color:#1b64da}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fg button{background:var(--bg);border:2px solid transparent;border-radius:14px;padding:11px 6px;text-align:center;font-size:14px;font-weight:600}.fg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg)}
 .find{display:flex;gap:8px;margin-bottom:12px}.find .fld{flex:1;min-width:0;background:#fff}.find .chip{flex:none;padding:0 16px}
 .ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #c4cad1;display:grid;place-items:center;color:transparent}.pk[aria-pressed=true] .ck{background:var(--blue);border-color:var(--blue);color:#fff}.pk{gap:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.empty{text-align:center;color:var(--mute);padding:36px 0;font-size:15px}
@@ -122,8 +125,10 @@ window.startApp = () => {
             (0, income_js_1.saveIncome)();
         if (e.key === 'Enter' && ['xn', 'xa'].includes(e.target.id))
             registry_js_1.A.saveedit();
+        if (e.key === 'Enter' && ['cn', 'ci'].includes(e.target.id))
+            registry_js_1.A.savecat();
         if (e.key === 'Tab') {
-            const f = [...(0, dom_js_1.$)('sh').querySelectorAll('button,input:not([type=file])')].filter(x => x.offsetParent), a = f[0], z = f[f.length - 1];
+            const f = [...(0, dom_js_1.$)('sh').querySelectorAll('button,select,input:not([type=file])')].filter(x => x.offsetParent), a = f[0], z = f[f.length - 1];
             if (e.shiftKey && (document.activeElement === a || document.activeElement === (0, dom_js_1.$)('sh'))) {
                 e.preventDefault();
                 z.focus();
@@ -278,7 +283,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.post = exports.examples = exports.S = exports.now = exports.key = void 0;
+exports.saving = exports.post = exports.examples = exports.S = exports.now = exports.key = void 0;
 exports.initState = initState;
 exports.persist = persist;
 exports.remember = remember;
@@ -293,6 +298,8 @@ exports.S = {
     fixes: [], // 고정지출
     gone: [], // 뺀 엑셀 내역. 같은 파일을 다시 넣어도 돌아오지 않게 기억한다
     fixed: {}, // 가게별로 직접 고른 카테고리
+    hide: [], // 목록에서 뺀 고정지출 세부 내역
+    looks: {}, // 직접 바꾼 카테고리 이름과 아이콘
     seq: 0, // 새 내역 번호
     // 지금 보는 화면
     tab: 'home', detail: null, q: '', ym: '', today: '', thisYm: '',
@@ -315,6 +322,8 @@ function initState() {
     exports.S.fixes = saved.fixes || [];
     exports.S.gone = saved.gone || [];
     exports.S.fixed = saved.fixed || {};
+    exports.S.hide = saved.hide || [];
+    exports.S.looks = saved.looks || {};
     exports.S.seq = saved.seq || 0;
     exports.S.today = (0, exports.now)();
     exports.S.thisYm = exports.S.today.slice(0, 7);
@@ -322,11 +331,14 @@ function initState() {
 }
 const post = m => exports.S.app && (exports.S.app.post ? exports.S.app.post(m) : window.ReactNativeWebView.postMessage(JSON.stringify(m)));
 exports.post = post;
+// 폰과 백업 파일에 남기는 값
+const saving = () => { const { all, fixes, gone, fixed, hide, looks, seq } = exports.S; return { all, fixes, gone, fixed, hide, looks, seq }; };
+exports.saving = saving;
 // 바뀐 것이 있을 때만 폰에 저장
 function persist() {
     if (!exports.S.app)
         return;
-    const { all, fixes, gone, fixed, seq } = exports.S, s = JSON.stringify({ all, fixes, gone, fixed, seq });
+    const s = JSON.stringify((0, exports.saving)());
     if (s !== sent) {
         sent = s;
         (0, exports.post)({ save: s });
@@ -334,8 +346,8 @@ function persist() {
 }
 // 바꾸기 전에 부르면 '되돌리기'로 돌아갈 수 있다
 function remember() {
-    const { all, fixes, gone, fixed, sample, ym } = exports.S;
-    const s = { all, fixes: fixes.map(f => ({ ...f, skip: [...f.skip] })), gone: [...gone], fixed: { ...fixed }, sample, ym };
+    const { all, fixes, gone, fixed, hide, looks, sample, ym } = exports.S;
+    const s = { all, fixes: fixes.map(f => ({ ...f, skip: [...f.skip] })), gone: [...gone], fixed: { ...fixed }, hide, looks, sample, ym };
     exports.S.undo = () => Object.assign(exports.S, s);
 }
 },
@@ -358,6 +370,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 // 계산 모듈 모음. 화면(document)을 쓰지 않아 따로 시험할 수 있다.
 __exportStar(require("core/categories.js"), exports);
+__exportStar(require("core/groups.js"), exports);
 __exportStar(require("core/excel.js"), exports);
 __exportStar(require("core/reimport.js"), exports);
 __exportStar(require("core/stats.js"), exports);
@@ -366,23 +379,25 @@ __exportStar(require("core/backup.js"), exports);
 },
 "core/categories.js"(exports, require) {
 "use strict";
-// 카테고리 10개와 자동 분류 규칙
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.classify = exports.guess = exports.byRule = exports.SENT = exports.CATS = void 0;
+// 카테고리 11개와 자동 분류 규칙
+const groups_js_1 = require("core/groups.js");
 exports.CATS = {
     '교통비': ['🚕', '#3182f6'], '식비': ['🍚', '#ff8a3d'], '교회': ['⛪', '#8b6cf6'], '저축': ['🐷', '#22b573'],
     '생일': ['🎂', '#ff8fb8'], '경조사': ['💌', '#f45b69'], '온라인쇼핑': ['📦', '#16c2c2'], '카페/간식': ['☕', '#ffc043'],
-    '고정지출': ['📌', '#5567a8'], '개인소비': ['🙋', '#b08968'],
+    '고정지출': ['📌', '#5567a8'], '데이트': ['💑', '#d6409f'], '개인소비': ['🙋', '#b08968'],
 };
 const REST = '개인소비';
 // 이체로 보내도 지출로 봐야 하는 것들
-exports.SENT = ['교회', '저축', '생일', '경조사'];
+exports.SENT = ['교회', '저축', '생일', '경조사', '데이트'];
 // 위에서부터 먼저 맞는 규칙을 쓴다 (쿠팡이츠가 쿠팡보다 먼저여야 함)
 const RULES = [
     ['교회', /교회|헌금|십일조|성당|선교/],
     ['저축', /저축(?!은행)|적금|정기예금|청약|증권|투자/],
     ['생일', /생일|선물하기/],
     ['경조사', /축의|부의|조의|경조|결혼식|장례|돌잔치|화환/],
+    ['데이트', /(?:^|[^업])데이트|커플/],
     ['고정지출', /관리비|월세|임대료|전기요금|한국전력|도시가스|수도요금|SKT|SK텔레콤|(^|[^A-Z])KT(?![A-Z])|LG ?U|유플러스|알뜰폰|보험|대출|이자(?!카야)|넷플릭스|netflix|유튜브 ?프리미엄|youtube ?premium|멜론|지니뮤직|스포티파이|spotify|디즈니|티빙|웨이브|왓챠|icloud|apple\.com\/bill|구글 ?원|와우 ?멤버십|네이버플러스|chatgpt|openai|claude\.ai|anthropic/i],
     ['식비', /배달의민족|배민|우아한형제|요기요|쿠팡 ?이츠/],
     ['카페/간식', /스타벅스|투썸|이디야|메가엠지씨|메가MGC|컴포즈|빽다방|커피|카페|coffee|cafe|베이커리|제과|파리바게|뚜레쥬르|던킨|배스킨|설빙/i],
@@ -393,7 +408,7 @@ const RULES = [
 ];
 // 뱅크샐러드 대분류 → 이 앱의 카테고리
 const FILE_MAP = [
-    [/카페|간식/, '카페/간식'], [/식비|술|유흥|마트|편의점/, '식비'], [/온라인/, '온라인쇼핑'], [/교통|자동차/, '교통비'],
+    [/데이트/, '데이트'], [/카페|간식/, '카페/간식'], [/식비|술|유흥|마트|편의점/, '식비'], [/온라인/, '온라인쇼핑'], [/교통|자동차/, '교통비'],
     [/주거|통신|보험/, '고정지출'], [/저축|투자/, '저축'], [/경조/, '경조사'], [/종교/, '교회'],
     [/생활|쇼핑|뷰티|미용|의료|건강|문화|여가|여행|교육|학습|반려|육아|자녀/, REST],
 ];
@@ -409,12 +424,32 @@ const classify = (t, fixed) => {
     if (t.picked)
         return t.picked;
     if (t.pinned) {
-        const r = (0, exports.byRule)(t.place);
+        const r = (0, exports.byRule)(t.place), g = groups_js_1.GROUPS[t.group];
+        if (g && g.cat !== '고정지출')
+            return g.cat;
         return exports.SENT.includes(r) ? r : '고정지출';
     }
     return (0, exports.guess)(t) || REST;
 };
 exports.classify = classify;
+},
+"core/groups.js"(exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.groupOf = exports.GROUPS = void 0;
+// 고정지출의 큰 내역과 그 안에 미리 넣어 둔 세부 내역.
+// cat: 홈·분석에서 어느 카테고리로 셀지
+exports.GROUPS = {
+    '교회': { icon: '⛪', cat: '교회', items: ['십일조', '헌금'] },
+    '구독 서비스': { icon: '📺', cat: '고정지출', items: ['유튜브 프리미엄', '클라우드', '티빙'] },
+    '고정': { icon: '📌', cat: '고정지출', items: ['머리', '교통비', '차량유지비'] },
+    '데이트 통장': { icon: '💑', cat: '데이트', items: ['데이트 통장'] },
+};
+const SUBS = /넷플릭스|netflix|유튜브|youtube|멜론|지니뮤직|스포티파이|spotify|디즈니|티빙|웨이브|왓챠|icloud|클라우드|apple\.com|구글 ?원|와우 ?멤버십|네이버플러스|chatgpt|openai|claude|anthropic|구독/i;
+// 큰 내역을 고르지 않았으면 이름으로 짐작한다
+const groupOf = t => (Object.hasOwn(exports.GROUPS, t.group || '') ? t.group
+    : /교회|헌금|십일조|성당|선교/.test(t.place) ? '교회' : /(?:^|[^업])데이트|커플/.test(t.place) ? '데이트 통장' : SUBS.test(t.place) ? '구독 서비스' : '고정');
+exports.groupOf = groupOf;
 },
 "core/excel.js"(exports, require) {
 "use strict";
@@ -688,6 +723,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.paid = exports.dueDate = void 0;
 exports.withFixed = withFixed;
 // 고정지출을 매달 자동으로 넣기
+const groups_js_1 = require("core/groups.js");
 const stats_js_1 = require("core/stats.js");
 // 고정지출: 정한 날이 지나면 기록을 만든다. 파일에 같은 결제가 있으면 만들지 않는다.
 const dueDate = (f, ym) => `${ym}-${(0, stats_js_1.pad)(Math.min(f.day, (0, stats_js_1.days)(ym)))}`;
@@ -696,19 +732,22 @@ const paid = (all, f, ym) => all.find(t => !t.inc && t.date.startsWith(ym) && ((
     (t.amount === f.amount && Math.abs(+t.date.slice(8) - +(0, exports.dueDate)(f, ym).slice(8)) <= 5)));
 exports.paid = paid;
 function withFixed(all, fixes, today) {
-    const add = [], hit = new Set();
+    const add = [], hit = new Map(); // hit: 파일에 있는 결제 → 짝이 되는 고정지출
     if (fixes.length)
         for (const ym of new Set(all.map(t => t.date.slice(0, 7))))
-            for (const f of fixes)
-                hit.add((0, exports.paid)(all, f, ym));
+            for (const f of fixes) {
+                const t = (0, exports.paid)(all, f, ym);
+                if (t && !hit.has(t))
+                    hit.set(t, f);
+            }
     for (const f of fixes)
         for (let ym = f.from; ym <= today.slice(0, 7); ym = (0, stats_js_1.shift)(ym, 1)) {
             const date = (0, exports.dueDate)(f, ym);
             if (date > today || (f.until && date > f.until) || f.skip.includes(ym) || (0, exports.paid)(all, f, ym))
                 continue;
-            add.push({ id: `${f.id}@${ym}`, fix: f.id, manual: true, date, time: '', place: f.place, amount: f.amount, inc: false, picked: f.cat, pinned: true, method: '' });
+            add.push({ id: `${f.id}@${ym}`, fix: f.id, manual: true, date, time: '', place: f.place, amount: f.amount, inc: false, picked: f.cat, pinned: true, group: (0, groups_js_1.groupOf)(f), method: '' });
         }
-    return fixes.length ? all.map(t => (hit.has(t) ? { ...t, pinned: true } : t)).concat(add) : all;
+    return fixes.length ? all.map(t => (hit.has(t) ? { ...t, pinned: true, group: (0, groups_js_1.groupOf)(hit.get(t)) } : t)).concat(add) : all;
 }
 },
 "core/backup.js"(exports, require) {
@@ -717,6 +756,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.readBackup = readBackup;
 // 백업 파일 검사하고 읽기
 const categories_js_1 = require("core/categories.js");
+const groups_js_1 = require("core/groups.js");
 // 백업 파일은 밖에서 들어오므로 모양이 맞는 값만 골라 새로 만든다
 function readBackup(text) {
     const b = JSON.parse(text), s = b && b.state, bad = () => { throw new Error('BAD_BACKUP'); };
@@ -727,9 +767,11 @@ function readBackup(text) {
     let seq = 0;
     const tx = t => ({ id: 'b' + ++seq, date: date(t.date), time: str(t.time), place: str(t.place), amount: num(t.amount), inc: !!t.inc, method: str(t.method), fileCat: str(t.fileCat), ...(t.manual ? { manual: true } : {}), ...(cat(t.picked) ? { picked: t.picked } : {}), ...(typeof t.k === 'string' ? { k: t.k } : {}) });
     const all = s.all.map(t => ({ ...tx(t), ...(Array.isArray(t.parts) ? { parts: t.parts.map(tx) } : {}) }));
-    const fixes = s.fixes.map(f => ({ id: 'x' + ++seq, place: str(f.place), amount: num(f.amount), day: num(f.day) >= 1 && f.day <= 31 ? f.day : bad(), cat: cat(f.cat), from: ym(f.from), until: f.until ? date(f.until) : '', skip: (f.skip || []).map(ym) }));
+    const ids = new Map(s.fixes.map(f => [f.id, 'x' + ++seq]));
+    const fixes = s.fixes.map(f => ({ id: ids.get(f.id), ...(ids.has(f.root) ? { root: ids.get(f.root) } : typeof f.root === 'string' ? { root: 'r' + f.root.replace(/\W/g, '').slice(0, 20) } : {}), ...(Object.hasOwn(groups_js_1.GROUPS, f.group || '') ? { group: f.group } : {}), place: str(f.place), amount: num(f.amount), day: num(f.day) >= 1 && f.day <= 31 ? f.day : bad(), cat: cat(f.cat), from: ym(f.from), until: f.until ? date(f.until) : '', skip: (f.skip || []).map(ym) }));
     const pairs = (o, ok) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => ok(v)));
-    return { all, fixes, gone: (s.gone || []).filter(k => typeof k === 'string'), fixed: pairs(s.fixed, cat), seq };
+    const looks = Object.fromEntries(Object.entries(s.looks || {}).filter(([k, v]) => cat(k) && v && str(v.name) && str(v.icon)).map(([k, v]) => [k, { name: v.name.slice(0, 12), icon: v.icon.slice(0, 16) }]));
+    return { all, fixes, gone: (s.gone || []).filter(k => typeof k === 'string'), fixed: pairs(s.fixed, cat), hide: (s.hide || []).filter(k => typeof k === 'string'), looks, seq };
 }
 },
 "app/registry.js"(exports, require) {
@@ -889,14 +931,14 @@ const L = __importStar(require("core/index.js"));
 // 홈의 한 줄 바: 많이 쓴 네 곳과 그 외
 function mix(cats) {
     const sl = L.slices(cats, 4), tot = sl.reduce((s, c) => s + c.sum, 0);
-    return `<div class="mix" aria-hidden="true">${sl.map(c => `<i style="flex:${c.sum};background:${(0, components_js_1.look)(c.name)[1]}"></i>`).join('')}</div><div class="mixl">${sl.map(c => `<span><i style="background:${(0, components_js_1.look)(c.name)[1]}"></i>${(0, dom_js_1.E)(c.name)} <b>${Math.round(c.sum / tot * 100)}%</b></span>`).join('')}</div>`;
+    return `<div class="mix" aria-hidden="true">${sl.map(c => `<i style="flex:${c.sum};background:${(0, components_js_1.look)(c.name)[1]}"></i>`).join('')}</div><div class="mixl">${sl.map(c => `<span><i style="background:${(0, components_js_1.look)(c.name)[1]}"></i>${(0, dom_js_1.E)((0, components_js_1.nm)(c.name))} <b>${Math.round(c.sum / tot * 100)}%</b></span>`).join('')}</div>`;
 }
 Object.assign(registry_js_1.V, {
     home(m) {
         const left = m.income - m.spent;
         return `<div class="top">${(0, components_js_1.months)()}</div>${state_js_1.S.sample ? '<div class="note">예시 내역이에요. 내역 화면에서 엑셀을 넣어보세요</div>' : state_js_1.S.all.length ? '' : '<div class="note">내역 화면의 추가에서 엑셀을 넣어보세요</div>'}
     <section class="card"><div class="lab">${(0, components_js_1.label)()}에 쓴 돈</div><div class="sum">${(0, dom_js_1.w)(m.spent)}원</div>${(0, components_js_1.cmp)(m)}<div class="two"><button data-a="income" aria-label="들어온 돈 ${(0, dom_js_1.w)(m.income)}원, 눌러서 수정"><span>들어온 돈</span><b>${(0, dom_js_1.w)(m.income)}원 <i class="chev">${(0, dom_js_1.svg)(dom_js_1.I.r, 15)}</i></b></button><div><span>${left < 0 ? '더 쓴 돈' : '남은 돈'}</span><b>${(0, dom_js_1.w)(Math.abs(left))}원</b></div></div></section>
-    <section class="card"><h2>어디에 썼을까요?</h2>${m.cats.length ? mix(m.cats) + m.cats.map(c => (0, components_js_1.row)(c.name, (0, dom_js_1.E)(c.name), Math.round(c.sum / m.cats.reduce((s, x) => s + x.sum, 0) * 100) + '%', (0, dom_js_1.w)(c.sum) + '원', (0, components_js_1.delta)(c.sum - c.prev, m.hasPrev), `data-a="cat" data-c="${(0, dom_js_1.E)(c.name)}"`)).join('') : '<div class="empty">이 달에는 쓴 내역이 없어요</div>'}</section>${state_js_1.S.app ? '<button class="bk" data-a="backup">백업</button>' : ''}`;
+    <section class="card"><h2>어디에 썼을까요?</h2>${m.cats.length ? mix(m.cats) + m.cats.map(c => (0, components_js_1.row)(c.name, (0, dom_js_1.E)((0, components_js_1.nm)(c.name)), Math.round(c.sum / m.cats.reduce((s, x) => s + x.sum, 0) * 100) + '%', (0, dom_js_1.w)(c.sum) + '원', (0, components_js_1.delta)(c.sum - c.prev, m.hasPrev), `data-a="cat" data-c="${(0, dom_js_1.E)(c.name)}"`)).join('') : '<div class="empty">이 달에는 쓴 내역이 없어요</div>'}</section>${state_js_1.S.app ? '<button class="bk" data-a="backup">백업</button>' : ''}`;
     },
 });
 },
@@ -936,14 +978,17 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.cmp = exports.row = exports.months = exports.label = exports.delta = exports.em = exports.look = void 0;
+exports.cmp = exports.row = exports.months = exports.label = exports.delta = exports.em = exports.look = exports.nm = void 0;
 exports.days = days;
 // 여러 화면이 함께 쓰는 조각 (달 이동, 내역 한 줄 등)
 const dom_js_1 = require("app/dom.js");
 const ledger_js_1 = require("app/ledger.js");
 const state_js_1 = require("app/state.js");
 const L = __importStar(require("core/index.js"));
-const look = c => (c === '수입' ? ['💰', '#00b894'] : c === '그 외' ? ['➕', '#c4cad1'] : L.CATS[c] || L.CATS['개인소비']);
+// 직접 바꾼 이름과 아이콘이 있으면 그것을 보여준다
+const nm = c => (state_js_1.S.looks[c] ? state_js_1.S.looks[c].name : c);
+exports.nm = nm;
+const look = c => (state_js_1.S.looks[c] ? [(0, dom_js_1.E)(state_js_1.S.looks[c].icon), L.CATS[c][1]] : c === '수입' ? ['💰', '#00b894'] : c === '그 외' ? ['➕', '#c4cad1'] : L.CATS[c] || L.CATS['개인소비']);
 exports.look = look;
 const em = c => `<span class="em" style="background:${(0, exports.look)(c)[1]}22" aria-hidden="true">${(0, exports.look)(c)[0]}</span>`;
 exports.em = em;
@@ -957,7 +1002,7 @@ const row = (c, a, b, r, r2, act) => `<${act ? 'button' : 'div'} class="it" ${ac
 exports.row = row;
 const txRow = t => (state_js_1.S.sel ? pickRow(t) : txLine(t));
 const pickRow = t => txLine(t).replace('class="it"', `class="it pk" aria-pressed="${state_js_1.S.sel.has(t.id)}"`).replace('<span class="em"', `<i class="ck" aria-hidden="true">${(0, dom_js_1.svg)('<path d="M6 12.500l4 4 8-9"/>', 16)}</i><span class="em"`);
-const txLine = t => (0, exports.row)(t.inc ? '수입' : (0, ledger_js_1.cat)(t), (0, dom_js_1.E)(t.place), (t.inc ? '수입' : (0, dom_js_1.E)((0, ledger_js_1.cat)(t))) + (t.fix ? ' · 고정지출' : t.parts ? ` · ${t.parts.length}건 합침` : t.manual ? ' · 직접 추가' : t.time ? ' · ' + t.time : ''), (t.inc ? '+' : t.amount < 0 ? '환불 ' : '') + (0, dom_js_1.w)(Math.abs(t.amount)) + '원', '', `data-a="tx" data-id="${t.id}"`);
+const txLine = t => (0, exports.row)(t.inc ? '수입' : (0, ledger_js_1.cat)(t), (0, dom_js_1.E)(t.place), (t.inc ? '수입' : (0, dom_js_1.E)((0, exports.nm)((0, ledger_js_1.cat)(t)))) + (t.fix ? ' · 고정지출' : t.parts ? ` · ${t.parts.length}건 합침` : t.manual ? ' · 직접 추가' : t.time ? ' · ' + t.time : ''), (t.inc ? '+' : t.amount < 0 ? '환불 ' : '') + (0, dom_js_1.w)(Math.abs(t.amount)) + '원', '', `data-a="tx" data-id="${t.id}"`);
 const cmp = m => { const d = m.spent - m.prevSpent; return !m.hasPrev ? '<div class="lab">지난달 내역이 없어 비교할 수 없어요</div>' : `<div class="cmp ${d > 0 ? 'up' : 'dn'}">${m.partial ? '지난달 이맘때' : '지난달'}보다 ${(0, dom_js_1.w)(Math.abs(d))}원 ${d > 0 ? '더' : '덜'} 썼어요</div>`; };
 exports.cmp = cmp;
 function days(l) {
@@ -968,30 +1013,6 @@ function days(l) {
 },
 "features/category.js"(exports, require) {
 "use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-// 카테고리 상세 화면
-const components_js_1 = require("app/components.js");
-const dom_js_1 = require("app/dom.js");
-const ledger_js_1 = require("app/ledger.js");
-const registry_js_1 = require("app/registry.js");
-const render_js_1 = require("app/render.js");
-const state_js_1 = require("app/state.js");
-Object.assign(registry_js_1.V, {
-    cat(m) {
-        const c = m.cats.find(x => x.name === state_js_1.S.detail) || { sum: 0, prev: 0 }, l = m.out.filter(t => (0, ledger_js_1.cat)(t) === state_js_1.S.detail), by = {};
-        l.forEach(t => { const b = by[t.place] = by[t.place] || { sum: 0, n: 0 }; b.sum += t.amount; if (t.amount > 0)
-            b.n++; });
-        return `<div class="top"><button class="ic" data-a="back" aria-label="뒤로" style="margin-left:-10px">${(0, dom_js_1.svg)(dom_js_1.I.l, 22)}</button>${(0, components_js_1.months)()}<span style="width:30px"></span></div>
-    <section class="card">${(0, components_js_1.em)(state_js_1.S.detail)}<div class="lab" style="margin-top:12px">${(0, dom_js_1.E)(state_js_1.S.detail)}에 쓴 돈</div><div class="sum">${(0, dom_js_1.w)(c.sum)}원</div>${(0, components_js_1.cmp)({ ...m, spent: c.sum, prevSpent: c.prev })}</section>
-    ${l.length ? `<section class="card"><h2>많이 쓴 곳</h2>${Object.entries(by).sort((a, b) => b[1].sum - a[1].sum).map(([p, b]) => (0, components_js_1.row)(state_js_1.S.detail, (0, dom_js_1.E)(p), b.n + '번', (0, dom_js_1.w)(b.sum) + '원')).join('')}</section><section class="card"><h2>내역</h2>${(0, components_js_1.days)(l)}</section>` : '<section class="card empty">이 달에는 쓴 내역이 없어요</section>'}`;
-    },
-});
-Object.assign(registry_js_1.A, {
-    cat: d => { state_js_1.S.detail = d.c; (0, render_js_1.draw)(true); },
-});
-},
-"features/analysis.js"(exports, require) {
-"use strict";
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
     var desc = Object.getOwnPropertyDescriptor(m, k);
@@ -1026,181 +1047,8 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-// 분석 화면: 지난달 비교 그래프와 도넛
+// 카테고리 상세 화면과 카테고리 이름·아이콘 수정
 const components_js_1 = require("app/components.js");
-const dom_js_1 = require("app/dom.js");
-const ledger_js_1 = require("app/ledger.js");
-const registry_js_1 = require("app/registry.js");
-const state_js_1 = require("app/state.js");
-const L = __importStar(require("core/index.js"));
-Object.assign(registry_js_1.V, {
-    chart(m) {
-        const p = L.pace((0, ledger_js_1.eff)(), state_js_1.S.ym), sl = L.slices(m.cats), tot = sl.reduce((s, x) => s + x.sum, 0), pct = x => Math.round(x / tot * 100);
-        return `<div class="top"><h1>분석</h1>${(0, components_js_1.months)()}</div>
-    <section class="card"><h2>지난달과 비교</h2>${(0, components_js_1.cmp)(m)}${lines(p)}</section>
-    <section class="card"><h2>어디에 많이 썼을까요?</h2>${sl.length ? donut(sl, tot, pct) + sl.map(c => `<${c.n ? 'div' : 'button'} class="it" ${c.n ? '' : `data-a="cat" data-c="${(0, dom_js_1.E)(c.name)}"`}><i class="dot" style="background:${(0, components_js_1.look)(c.name)[1]}"></i><span class="t"><b>${c.n ? '' : (0, components_js_1.look)(c.name)[0] + ' '}${(0, dom_js_1.E)(c.name)}${c.n ? ` ${c.n}개` : ''}</b></span><span class="r"><b>${(0, dom_js_1.w)(c.sum)}원</b><small>${pct(c.sum)}%</small></span></${c.n ? 'div' : 'button'}>`).join('') : '<div class="empty">이 달에는 쓴 내역이 없어요</div>'}</section>`;
-    },
-});
-// 지난달 비교 선 그래프
-const G = { W: 320, H: 190, l: 34, r: 10, t: 14, b: 24 };
-let plot = null;
-function lines({ cur, prev }) {
-    const n = Math.max(cur.length, prev ? prev.length : 0, 28), top = Math.max(...cur, ...(prev || []), 10000), raw = top / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw), max = step * 3;
-    const x = i => G.l + i / (n - 1) * (G.W - G.l - G.r), y = v => G.t + (1 - Math.max(v, 0) / max) * (G.H - G.t - G.b), path = a => a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
-    const mm = +state_js_1.S.ym.slice(5), pm = +L.shift(state_js_1.S.ym, -1).slice(5), e = cur.length - 1;
-    plot = { cur, prev, n, x, y, mm, pm };
-    return `<div class="leg"><span><i style="background:#257de0"></i>${mm}월</span>${prev ? `<span><i style="background:#8b95a1"></i>${pm}월</span>` : ''}</div>
-    <div class="plot"><svg id="plot" viewBox="0 0 ${G.W} ${G.H}" tabindex="0" role="img" aria-label="날짜별로 쌓인 지출. ${mm}월은 ${e + 1}일까지 ${(0, dom_js_1.w)(cur[e])}원${prev ? `, ${pm}월은 같은 날까지 ${(0, dom_js_1.w)(prev[Math.min(e, prev.length - 1)])}원, 한 달 전체 ${(0, dom_js_1.w)(prev[prev.length - 1])}원` : ''}. 좌우 화살표로 날짜별 금액을 볼 수 있어요">
-    ${[0, 1, 2, 3].map(k => `<line x1="${G.l}" x2="${G.W - G.r}" y1="${y(k * step)}" y2="${y(k * step)}" stroke="#e5e8eb"/><text x="${G.l - 6}" y="${y(k * step) + 3.5}" text-anchor="end">${k ? (0, dom_js_1.man)(k * step) : 0}</text>`).join('')}
-    ${[1, 10, 20, n].map(d => `<text x="${x(d - 1)}" y="${G.H - 6}" text-anchor="${d === n ? 'end' : d === 1 ? 'start' : 'middle'}">${d}일</text>`).join('')}
-    ${prev ? `<path d="${path(prev)}" stroke="#8b95a1"/>` : ''}<path d="${path(cur)}" stroke="#257de0" stroke-width="2.5"/><circle cx="${x(e)}" cy="${y(cur[e])}" r="4.5" fill="#257de0" stroke="#fff" stroke-width="2"/><g id="cross"></g></svg><div id="tip" aria-live="polite" hidden></div></div>`;
-}
-function wirePlot() {
-    const s = (0, dom_js_1.$)('plot');
-    if (!s)
-        return;
-    const P = plot;
-    let at = P.cur.length - 1;
-    const hide = () => { (0, dom_js_1.$)('tip').hidden = true; (0, dom_js_1.$)('cross').innerHTML = ''; };
-    const show = i => {
-        at = Math.max(0, Math.min(P.n - 1, i));
-        const pt = (a, c) => (a && a[at] !== undefined ? `<circle cx="${P.x(at)}" cy="${P.y(a[at])}" r="4.5" fill="${c}" stroke="#fff" stroke-width="2"/>` : '');
-        (0, dom_js_1.$)('cross').innerHTML = `<line x1="${P.x(at)}" x2="${P.x(at)}" y1="${G.t}" y2="${G.H - G.b}" stroke="#8b95a1"/>${pt(P.prev, '#8b95a1')}${pt(P.cur, '#257de0')}`;
-        const t = (0, dom_js_1.$)('tip'), ln = (a, m) => (a && a[at] !== undefined ? `<div><span>${m}월</span><b>${(0, dom_js_1.w)(a[at])}원</b></div>` : '');
-        t.innerHTML = `<small>${at + 1}일까지</small>${ln(P.cur, P.mm)}${ln(P.prev, P.pm)}`;
-        t.hidden = false;
-        const W = s.clientWidth, px = P.x(at) / G.W * W;
-        t.style.left = Math.max(0, Math.min(W - t.offsetWidth, px > W / 2 ? px - t.offsetWidth - 10 : px + 10)) + 'px';
-    };
-    const mv = e => { const b = s.getBoundingClientRect(); show(Math.round(((e.clientX - b.left) / b.width * G.W - G.l) / (G.W - G.l - G.r) * (P.n - 1))); };
-    s.onpointerdown = mv;
-    s.onpointermove = mv;
-    s.onpointerleave = e => { if (e.pointerType === 'mouse')
-        hide(); };
-    s.onblur = hide;
-    s.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) {
-        e.preventDefault();
-        show((0, dom_js_1.$)('tip').hidden ? at : at + d);
-    } };
-}
-// 도넛. 조각마다 아이콘을 붙여 색만으로 구분하지 않게 한다
-function donut(sl, tot, pct) {
-    let a = 0;
-    const R = 74, C = 2 * Math.PI * R, one = sl.length === 1;
-    const seg = sl.map(c => { const f = c.sum / tot, m = (a + f / 2) * 2 * Math.PI - Math.PI / 2, o = `<circle class="seg-d" data-name="${(0, dom_js_1.E)(c.name)}" data-sum="${c.sum}" cx="110" cy="110" r="${R}" stroke="${(0, components_js_1.look)(c.name)[1]}" stroke-dasharray="${Math.max(f * C - (one ? 0 : 2.5), 1)} ${C}" stroke-dashoffset="${-a * C}" transform="rotate(-90 110 110)"/>`; a += f; return [o, f >= 0.05 && !c.n ? `<text class="ico" x="${110 + 100 * Math.cos(m)}" y="${110 + 100 * Math.sin(m) + 6}" text-anchor="middle">${(0, components_js_1.look)(c.name)[0]}</text>` : '']; });
-    return `<svg class="donut" viewBox="-4 -4 228 228" role="img" aria-label="${sl.map(c => `${(0, dom_js_1.E)(c.name)} ${pct(c.sum)}%`).join(', ')}">${seg.map(x => x[0]).join('')}${seg.map(x => x[1]).join('')}<text id="dn" x="110" y="102" text-anchor="middle">가장 많이 쓴 곳</text><text id="dv" x="110" y="126" text-anchor="middle">${(0, dom_js_1.E)(sl[0].name)}</text></svg>`;
-}
-function wireDonut() {
-    document.querySelectorAll('.seg-d').forEach(c => { c.onpointerenter = c.onclick = () => { (0, dom_js_1.$)('dn').textContent = c.dataset.name; (0, dom_js_1.$)('dv').textContent = (0, dom_js_1.w)(+c.dataset.sum) + '원'; document.querySelectorAll('.seg-d').forEach(x => x.classList.toggle('dim', x !== c)); }; });
-}
-registry_js_1.wires.push(wirePlot, wireDonut);
-},
-"features/fixed.js"(exports, require) {
-"use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
-Object.defineProperty(exports, "__esModule", { value: true });
-// 새는 돈 화면과 고정지출
-const components_js_1 = require("app/components.js");
-const dom_js_1 = require("app/dom.js");
-const ledger_js_1 = require("app/ledger.js");
-const registry_js_1 = require("app/registry.js");
-const render_js_1 = require("app/render.js");
-const sheet_js_1 = require("app/sheet.js");
-const state_js_1 = require("app/state.js");
-const L = __importStar(require("core/index.js"));
-const add_js_1 = require("features/add.js");
-const edit_js_1 = require("features/edit.js");
-Object.assign(registry_js_1.V, {
-    leak(m) {
-        const rec = L.recurring(state_js_1.S.all, state_js_1.S.ym), now = state_js_1.S.fixes.filter(f => f.from <= state_js_1.S.ym && (!f.until || f.until.slice(0, 7) >= state_js_1.S.ym) && !f.skip.includes(state_js_1.S.ym)), cand = rec.filter(t => !(0, ledger_js_1.active)(t.place)), sm = L.small(m, rec), s = (l, k) => l.reduce((a, x) => a + x[k], 0);
-        return `<div class="top"><h1>새는 돈</h1>${(0, components_js_1.months)()}</div>
-    <section class="card"><div class="lab">고정지출</div><div class="sum">${(0, dom_js_1.w)(s(now, 'amount'))}원</div>${now.length ? now.map(f => { const p = L.paid(state_js_1.S.all, f, state_js_1.S.ym), done = p || L.dueDate(f, state_js_1.S.ym) <= state_js_1.S.today; return (0, components_js_1.row)((0, ledger_js_1.cat)({ place: f.place, picked: f.cat, pinned: true }), (0, dom_js_1.E)(f.place), `매달 ${f.day}일 · ${p ? '내역에 있어요' : done ? '자동으로 넣었어요' : '나갈 예정'}`, (0, dom_js_1.w)(f.amount) + '원', '', `data-a="fix" data-id="${f.id}"`); }).join('') : '<div class="lab">한 번 정해두면 매달 알아서 들어가요</div>'}<button class="go soft" data-a="addfix">고정지출 직접 추가</button></section>
-    ${cand.length ? `<section class="card"><h2>반복 결제를 찾았어요</h2><div class="lab" style="margin-bottom:6px">고정을 누르면 고정지출로 들어가요</div>${cand.map(t => `<div class="it">${(0, components_js_1.em)((0, ledger_js_1.cat)(t))}<span class="t"><b>${(0, dom_js_1.E)(t.place)}</b><small>매달 ${+t.date.slice(8)}일쯤 · ${(0, dom_js_1.w)(t.amount)}원</small></span><button class="pill" data-a="pin" data-id="${t.id}" aria-label="${(0, dom_js_1.E)(t.place)} 고정지출로 넣기">고정</button></div>`).join('')}</section>` : ''}
-    <section class="card"><div class="lab">1만원 이하로 자주 쓴 돈</div><div class="sum">${(0, dom_js_1.w)(s(sm, 'sum'))}원</div>${sm.length ? `<div class="cmp" style="color:var(--sub);margin-bottom:8px">모두 ${s(sm, 'count')}번 썼어요</div>` + sm.map(g => (0, components_js_1.row)((0, ledger_js_1.cat)(m.out.find(t => t.place === g.name)), (0, dom_js_1.E)(g.name), g.count + '번', (0, dom_js_1.w)(g.sum) + '원')).join('') : '<div class="lab">세 번 이상 쓴 소액이 없어요</div>'}</section>`;
-    },
-});
-Object.assign(registry_js_1.A, {
-    addfix: () => (0, add_js_1.addSheet)('fix'),
-    pin: d => { if ((0, dom_js_1.$)('xn') && !(0, dom_js_1.$)('sheet').hidden && !(0, edit_js_1.applyEdit)())
-        return; const t = state_js_1.S.all.find(x => x.id === d.id); if (!(0, ledger_js_1.active)(t.place))
-        (0, add_js_1.pin)(t.place, t.amount, +t.date.slice(8), t.picked); },
-    fix: d => { const f = state_js_1.S.pick = state_js_1.S.fixes.find(x => x.id === d.id); (0, sheet_js_1.open)(`<h2>${(0, dom_js_1.E)(f.place)}</h2><p>매달 ${f.day}일 · ${(0, dom_js_1.w)(f.amount)}원</p>${f.until ? '<div class="lab">다음부터는 들어가지 않아요</div>' : '<button class="go soft" data-a="stop">기록은 두고 다음부터 그만 넣기</button>'}<button class="go red" data-a="unfix">고정지출에서 빼기</button><div class="lab" style="font-size:13px;text-align:center;margin-top:10px">빼면 자동으로 들어간 기록도 함께 사라져요</div><button class="go gray" data-a="close">닫기</button>`); },
-    stop: () => { (0, state_js_1.remember)(); state_js_1.S.pick.until = state_js_1.S.today; (0, sheet_js_1.close)(); (0, render_js_1.draw)(); (0, sheet_js_1.toast)('다음부터 넣지 않아요', true); },
-    unfix: () => { (0, state_js_1.remember)(); state_js_1.S.fixes = state_js_1.S.fixes.filter(f => f !== state_js_1.S.pick); (0, sheet_js_1.close)(); (0, render_js_1.settle)(); (0, sheet_js_1.toast)(`${state_js_1.S.pick.place}, 고정지출에서 뺐어요`, true); },
-    skip: () => { (0, state_js_1.remember)(); state_js_1.S.fixes.find(f => f.id === state_js_1.S.pick.fix).skip.push(state_js_1.S.pick.date.slice(0, 7)); (0, sheet_js_1.close)(); (0, render_js_1.settle)(); (0, sheet_js_1.toast)('이 달 기록에서 뺐어요', true); },
-});
-},
-"features/add.js"(exports, require) {
-"use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.addSheet = addSheet;
-exports.pin = pin;
-// 직접 추가
 const dom_js_1 = require("app/dom.js");
 const ledger_js_1 = require("app/ledger.js");
 const registry_js_1 = require("app/registry.js");
@@ -1209,46 +1057,53 @@ const sheet_js_1 = require("app/sheet.js");
 const state_js_1 = require("app/state.js");
 const L = __importStar(require("core/index.js"));
 const category_picker_js_1 = require("features/category-picker.js");
-function addSheet(mode) {
-    const fix = mode === 'fix', inc = mode === 'in', day = state_js_1.S.ym === state_js_1.S.thisYm ? state_js_1.S.today : L.dueDate({ day: 31 }, state_js_1.S.ym);
-    state_js_1.S.form = { inc, fix };
-    (0, sheet_js_1.open)(`<h2>${fix ? '고정지출 추가' : inc ? '들어온 돈 넣기' : '직접 추가'}</h2>${fix ? '<p>매달 정한 날에 알아서 기록돼요</p>' : ''}<div class="seg" ${mode ? 'style="display:none"' : ''}><button data-a="kind" data-k="out" aria-pressed="true">쓴 돈</button><button data-a="kind" data-k="in" aria-pressed="false">들어온 돈</button></div><div class="f"><label for="fa">금액</label><input class="fld" id="fa" inputmode="numeric" placeholder="0원"><div class="err" id="ea" role="alert"></div><label for="fp" id="lp">${inc ? '어떤 돈인가요?' : fix ? '무엇인가요?' : '어디에 썼나요?'}</label><input class="fld" id="fp" maxlength="30" placeholder="${inc ? '예: 월급' : fix ? '예: 월세' : '예: 동네 김밥집'}"><div class="err" id="ep" role="alert"></div><button class="auto" id="auto" data-a="openpick" ${inc ? 'style="display:none"' : ''}></button><div id="gp" hidden style="margin-top:10px">${(0, category_picker_js_1.grid)('', 'formcat')}</div>${fix ? `<label for="fd">매달 나가는 날</label><select class="fld" id="fd">${[...Array(31).keys()].map(i => `<option value="${i + 1}">${i + 1}일</option>`).join('')}</select>` : `<label for="fd">날짜</label><input class="fld" id="fd" type="date" value="${day}" max="${state_js_1.S.today}">`}<div class="err" id="ed" role="alert"></div></div><button class="go" data-a="save">추가하기</button>`);
-    (0, category_picker_js_1.autoBtn)();
-    (0, dom_js_1.$)('fa').oninput = e => { const x = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = x ? (0, dom_js_1.w)(+x) : ''; (0, dom_js_1.$)('ea').textContent = ''; };
-    (0, dom_js_1.$)('fp').oninput = e => { state_js_1.S.form.place = e.target.value.trim(); (0, dom_js_1.$)('ep').textContent = ''; (0, category_picker_js_1.autoBtn)(); };
-    (0, dom_js_1.$)('fd').oninput = () => ((0, dom_js_1.$)('ed').textContent = '');
+const fixed_js_1 = require("features/fixed.js");
+// 가게별 합계, 많이 쓴 순서
+function places(l) {
+    const by = new Map();
+    l.forEach(t => { const b = by.get(t.place) || { p: t.place, sum: 0, n: 0 }; b.sum += t.amount; if (t.amount > 0)
+        b.n++; by.set(t.place, b); });
+    return [...by.values()].sort((a, b) => b.sum - a.sum);
 }
-function save() {
-    const a = +(0, dom_js_1.$)('fa').value.replace(/\D/g, ''), d = (0, dom_js_1.$)('fd').value;
-    (0, dom_js_1.$)('ea').textContent = a ? '' : '금액을 입력해 주세요';
-    (0, dom_js_1.$)('ep').textContent = state_js_1.S.form.place ? '' : '내용을 입력해 주세요';
-    (0, dom_js_1.$)('ed').textContent = state_js_1.S.form.fix || (d && d <= state_js_1.S.today) ? '' : '오늘까지의 날짜를 골라 주세요';
-    if ((0, dom_js_1.$)('ea').textContent || (0, dom_js_1.$)('ep').textContent || (0, dom_js_1.$)('ed').textContent)
+// 고정지출은 큰 내역별로 묶어서 보여준다
+const grouped = l => Object.keys(L.GROUPS).map(g => {
+    const x = l.filter(t => L.groupOf(t) === g);
+    if (!x.length)
+        return '';
+    return (0, fixed_js_1.groupBox)(g, x.reduce((a, t) => a + t.amount, 0), places(x).map(b => { const f = (0, ledger_js_1.active)(b.p); return (0, fixed_js_1.subRow)(b.p, `${b.n}번`, `<strong>${(0, dom_js_1.w)(b.sum)}원</strong>`, f ? `data-a="fix" data-id="${f.id}"` : `data-a="place" data-p="${(0, dom_js_1.E)(b.p)}"`); }).join(''));
+}).join('');
+Object.assign(registry_js_1.V, {
+    cat(m) {
+        const c = m.cats.find(x => x.name === state_js_1.S.detail) || { sum: 0, prev: 0 }, l = m.out.filter(t => (0, ledger_js_1.cat)(t) === state_js_1.S.detail);
+        return `<div class="top"><button class="ic" data-a="back" aria-label="뒤로" style="margin-left:-10px">${(0, dom_js_1.svg)(dom_js_1.I.l, 22)}</button>${(0, components_js_1.months)()}<button class="chip" data-a="editcat" aria-label="카테고리 이름과 아이콘 수정">수정</button></div>
+    <section class="card">${(0, components_js_1.em)(state_js_1.S.detail)}<div class="lab" style="margin-top:12px">${(0, dom_js_1.E)((0, components_js_1.nm)(state_js_1.S.detail))}에 쓴 돈</div><div class="sum">${(0, dom_js_1.w)(c.sum)}원</div>${(0, components_js_1.cmp)({ ...m, spent: c.sum, prevSpent: c.prev })}</section>
+    ${l.length ? `<section class="card"><h2>${state_js_1.S.detail === '고정지출' ? '큰 내역별로 보기' : '많이 쓴 곳'}</h2><div class="lab" style="font-size:13px;margin-bottom:6px">누르면 고칠 수 있어요</div>${state_js_1.S.detail === '고정지출' ? grouped(l) : places(l).map(b => (0, components_js_1.row)(state_js_1.S.detail, (0, dom_js_1.E)(b.p), b.n + '번', (0, dom_js_1.w)(b.sum) + '원', '', `data-a="place" data-p="${(0, dom_js_1.E)(b.p)}"`)).join('')}</section><section class="card"><h2>내역</h2><div class="lab" style="font-size:13px;margin-bottom:12px">누르면 이름, 금액, 카테고리를 고칠 수 있어요</div>${(0, components_js_1.days)(l)}</section>` : '<section class="card empty">이 달에는 쓴 내역이 없어요</section>'}`;
+    },
+});
+function saveCat() {
+    const name = (0, dom_js_1.$)('cn').value.trim(), icon = [...new Intl.Segmenter('ko').segment((0, dom_js_1.$)('ci').value.trim())].map(x => x.segment)[0] || '';
+    const taken = Object.keys(L.CATS).some(c => c !== state_js_1.S.detail && ((0, components_js_1.nm)(c) === name || c === name)) || ['수입', '그 외'].includes(name);
+    (0, dom_js_1.$)('ce').textContent = !name ? '이름을 입력해 주세요' : taken ? '이미 있는 이름이에요' : !icon ? '아이콘을 넣어 주세요' : '';
+    if ((0, dom_js_1.$)('ce').textContent)
         return;
-    if (state_js_1.S.form.fix) {
-        if ((0, ledger_js_1.active)(state_js_1.S.form.place)) {
-            (0, dom_js_1.$)('ep').textContent = '이미 고정지출에 있어요';
-            return;
-        }
-        return pin(state_js_1.S.form.place, a, +d, state_js_1.S.form.cat);
-    }
-    state_js_1.S.all.push({ id: 'm' + ++state_js_1.S.seq, manual: true, date: d, time: '', place: state_js_1.S.form.place, inc: state_js_1.S.form.inc, amount: a, picked: state_js_1.S.form.cat, method: '' });
-    state_js_1.S.ym = d.slice(0, 7);
-    state_js_1.S.q = '';
-    (0, sheet_js_1.close)();
-    (0, render_js_1.draw)(true);
-    (0, sheet_js_1.toast)(`${state_js_1.S.form.place} ${(0, dom_js_1.w)(a)}원을 추가했어요`);
-}
-function pin(place, amount, day, c) {
-    state_js_1.S.fixes.push({ id: 'x' + ++state_js_1.S.seq, place, amount, day, cat: c, from: state_js_1.S.thisYm, until: '', skip: [] });
+    (0, state_js_1.remember)();
+    state_js_1.S.looks = { ...state_js_1.S.looks, [state_js_1.S.detail]: { name, icon } };
     (0, sheet_js_1.close)();
     (0, render_js_1.draw)();
-    (0, sheet_js_1.toast)(`${place}, 이제 매달 ${day}일에 들어가요`);
+    (0, sheet_js_1.toast)('카테고리를 고쳤어요', true);
 }
 Object.assign(registry_js_1.A, {
-    add: () => addSheet(),
-    save,
-    kind: d => { state_js_1.S.form.inc = d.k === 'in'; document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === d.k)); (0, dom_js_1.$)('lp').textContent = state_js_1.S.form.inc ? '어떤 돈인가요?' : '어디에 썼나요?'; (0, dom_js_1.$)('auto').hidden = state_js_1.S.form.inc; (0, dom_js_1.$)('auto').style.display = state_js_1.S.form.inc ? 'none' : ''; (0, dom_js_1.$)('gp').hidden = true; },
+    cat: d => { state_js_1.S.detail = d.c; (0, render_js_1.draw)(true); },
+    // 가게 하나의 내역을 통째로 다른 카테고리로
+    place: d => { state_js_1.S.pick = { place: d.p }; (0, sheet_js_1.open)(`<h2>${(0, dom_js_1.E)(d.p)}</h2><p>카테고리를 고르면 이 이름의 내역이 모두 옮겨지고, 앞으로도 기억해요</p>${(0, category_picker_js_1.grid)(state_js_1.S.detail, 'setplace')}<button class="go gray" data-a="close">닫기</button>`); },
+    setplace: d => { const p = state_js_1.S.pick.place; (0, state_js_1.remember)(); state_js_1.S.fixed = { ...state_js_1.S.fixed, [p]: d.c }; state_js_1.S.all = state_js_1.S.all.map(t => (t.parts && t.place === p && !t.inc ? { ...t, picked: d.c } : t)); (0, sheet_js_1.close)(); (0, render_js_1.draw)(); (0, sheet_js_1.toast)(`${p}, ${(0, components_js_1.nm)(d.c)}(으)로 옮겼어요`, true); },
+    editcat: () => {
+        (0, sheet_js_1.open)(`<h2>카테고리 수정</h2><div class="ed" style="grid-template-columns:1fr 2.2fr;margin-top:14px"><div><label for="ci">아이콘</label><input class="fld" id="ci" value="${(0, components_js_1.look)(state_js_1.S.detail)[0]}" style="text-align:center;font-size:20px"></div><div><label for="cn">이름</label><input class="fld" id="cn" maxlength="12" value="${(0, dom_js_1.E)((0, components_js_1.nm)(state_js_1.S.detail))}"></div></div><div class="err" id="ce" role="alert"></div><button class="go" data-a="savecat">저장하기</button>${state_js_1.S.looks[state_js_1.S.detail] ? '<button class="go soft" data-a="resetcat" style="margin-top:10px">처음 이름과 아이콘으로</button>' : ''}<button class="go gray" data-a="close">닫기</button>`);
+        (0, dom_js_1.$)('ci').onfocus = () => (0, dom_js_1.$)('ci').select();
+        (0, dom_js_1.$)('ci').oninput = (0, dom_js_1.$)('cn').oninput = () => ((0, dom_js_1.$)('ce').textContent = '');
+    },
+    savecat: saveCat,
+    resetcat: () => { (0, state_js_1.remember)(); const { [state_js_1.S.detail]: _, ...rest } = state_js_1.S.looks; state_js_1.S.looks = rest; (0, sheet_js_1.close)(); (0, render_js_1.draw)(); (0, sheet_js_1.toast)('처음 이름으로 돌렸어요', true); },
 });
 },
 "features/category-picker.js"(exports, require) {
@@ -1295,13 +1150,231 @@ const dom_js_1 = require("app/dom.js");
 const registry_js_1 = require("app/registry.js");
 const state_js_1 = require("app/state.js");
 const L = __importStar(require("core/index.js"));
-const grid = (cur, a) => `<div class="grid">${Object.entries(L.CATS).map(([c, [e]]) => `<button data-a="${a}" data-c="${c}" aria-pressed="${c === cur}"><span aria-hidden="true">${e}</span>${c}</button>`).join('')}</div>`;
+const grid = (cur, a) => `<div class="grid">${Object.keys(L.CATS).map(c => `<button data-a="${a}" data-c="${c}" aria-pressed="${c === cur}"><span aria-hidden="true">${(0, components_js_1.look)(c)[0]}</span>${(0, dom_js_1.E)((0, components_js_1.nm)(c))}</button>`).join('')}</div>`;
 exports.grid = grid;
-const formCat = () => state_js_1.S.form.cat || L.classify({ place: state_js_1.S.form.place || '', pinned: state_js_1.S.form.fix }, state_js_1.S.fixed);
-function autoBtn() { (0, dom_js_1.$)('auto').innerHTML = `<span>${(0, components_js_1.look)(formCat())[0]} ${formCat()}</span><span style="font-size:14px">${state_js_1.S.form.cat ? '직접 고름' : '자동 분류'} · 바꾸기</span>`; }
+const formCat = () => state_js_1.S.form.cat || L.classify({ place: state_js_1.S.form.place || '' }, state_js_1.S.fixed);
+function autoBtn() { (0, dom_js_1.$)('auto').innerHTML = `<span>${(0, components_js_1.look)(formCat())[0]} ${(0, dom_js_1.E)((0, components_js_1.nm)(formCat()))}</span><span style="font-size:14px">${state_js_1.S.form.cat ? '직접 고름' : '자동 분류'} · 바꾸기</span>`; }
 Object.assign(registry_js_1.A, {
     openpick: () => ((0, dom_js_1.$)('gp').hidden = !(0, dom_js_1.$)('gp').hidden),
     formcat: d => { state_js_1.S.form.cat = d.c; (0, dom_js_1.$)('gp').hidden = true; autoBtn(); (0, dom_js_1.$)('auto').focus(); },
+});
+},
+"features/fixed.js"(exports, require) {
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.subRow = exports.groupBox = void 0;
+exports.saveFix = saveFix;
+// 새는 돈 화면과 고정지출 (큰 내역 안에 세부 내역)
+const components_js_1 = require("app/components.js");
+const dom_js_1 = require("app/dom.js");
+const ledger_js_1 = require("app/ledger.js");
+const registry_js_1 = require("app/registry.js");
+const render_js_1 = require("app/render.js");
+const sheet_js_1 = require("app/sheet.js");
+const state_js_1 = require("app/state.js");
+const L = __importStar(require("core/index.js"));
+const add_js_1 = require("features/add.js");
+const edit_js_1 = require("features/edit.js");
+const total = l => l.reduce((a, x) => a + x.amount, 0);
+// 큰 내역 하나: 제목 줄과 그 안의 세부 내역
+const groupBox = (g, sum, items, add) => `<div class="gp"><div class="gh"><span aria-hidden="true">${L.GROUPS[g].icon}</span><b>${g}</b>${add ? `<button class="pill" data-a="addfix" data-g="${g}" aria-label="${g}에 세부 내역 추가">추가</button>` : ''}<strong>${(0, dom_js_1.w)(sum)}원</strong></div>${items}</div>`;
+exports.groupBox = groupBox;
+const subRow = (name, note, right, act) => `<button class="sub" ${act}><span><b>${(0, dom_js_1.E)(name)}</b><small>${note}</small></span>${right}</button>`;
+exports.subRow = subRow;
+function fixedCard() {
+    // 가장 최근 달을 볼 때는 이번 달 기준으로 보여줘서, 방금 넣은 고정지출이 바로 보인다
+    const live = state_js_1.S.ym >= (0, ledger_js_1.newest)(), ym = live ? state_js_1.S.thisYm : state_js_1.S.ym;
+    const now = state_js_1.S.fixes.filter(f => f.from <= ym && (!f.until || f.until.slice(0, 7) >= ym) && !f.skip.includes(ym));
+    const boxes = Object.entries(L.GROUPS).map(([g, { items }]) => {
+        const l = now.filter(f => L.groupOf(f) === g), empty = live ? items.filter(p => !state_js_1.S.hide.includes(p) && !state_js_1.S.fixes.some(f => f.place === p && (!f.until || now.includes(f)))) : [];
+        if (!l.length && !live)
+            return '';
+        return (0, exports.groupBox)(g, total(l), l.map(f => {
+            const p = L.paid(state_js_1.S.all, f, ym), done = p || L.dueDate(f, ym) <= state_js_1.S.today;
+            return (0, exports.subRow)(f.place, `매달 ${f.day}일 · ${f.until ? '이번 달까지' : p ? '내역에 있어요' : done ? '자동으로 넣었어요' : '나갈 예정'}`, `<strong>${(0, dom_js_1.w)(f.amount)}원</strong>`, `data-a="fix" data-id="${f.id}"`);
+        }).join('') + empty.map(p => (0, exports.subRow)(p, '아직 금액이 없어요', '<em>금액 넣기</em>', `data-a="preset" data-p="${(0, dom_js_1.E)(p)}" data-g="${g}"`)).join(''), live);
+    }).join('');
+    return `<section class="card"><div class="lab">고정지출</div><div class="sum">${(0, dom_js_1.w)(total(now))}원</div>${boxes || '<div class="lab">이 달에는 고정지출이 없어요</div>'}</section>`;
+}
+Object.assign(registry_js_1.V, {
+    leak(m) {
+        const rec = L.recurring(state_js_1.S.all, state_js_1.S.ym), sm = L.small(m, rec), s = (l, k) => l.reduce((a, x) => a + x[k], 0);
+        const cand = rec.filter(t => !(0, ledger_js_1.active)(t.place) && !state_js_1.S.fixes.some(f => !f.until && L.paid([t], f, (0, ledger_js_1.monthOf)(t))));
+        return `<div class="top"><h1>새는 돈</h1>${(0, components_js_1.months)()}</div>
+    ${fixedCard()}
+    ${cand.length ? `<section class="card"><h2>반복 결제를 찾았어요</h2><div class="lab" style="margin-bottom:6px">고정을 누르면 고정지출로 들어가요</div>${cand.map(t => `<div class="it">${(0, components_js_1.em)((0, ledger_js_1.cat)(t))}<span class="t"><b>${(0, dom_js_1.E)(t.place)}</b><small>매달 ${+t.date.slice(8)}일쯤 · ${(0, dom_js_1.w)(t.amount)}원</small></span><button class="pill" data-a="pin" data-id="${t.id}" aria-label="${(0, dom_js_1.E)(t.place)} 고정지출로 넣기">고정</button></div>`).join('')}</section>` : ''}
+    <section class="card"><div class="lab">1만원 이하로 자주 쓴 돈</div><div class="sum">${(0, dom_js_1.w)(s(sm, 'sum'))}원</div>${sm.length ? `<div class="cmp" style="color:var(--sub);margin-bottom:8px">모두 ${s(sm, 'count')}번 썼어요</div>` + sm.map(g => (0, components_js_1.row)((0, ledger_js_1.cat)(m.out.find(t => t.place === g.name)), (0, dom_js_1.E)(g.name), g.count + '번', (0, dom_js_1.w)(g.sum) + '원')).join('') : '<div class="lab">세 번 이상 쓴 소액이 없어요</div>'}</section>`;
+    },
+});
+// 세부 내역 넣기·고치기. f가 있으면 고치기
+function fixSheet({ f, place = '', group = '고정', preset }) {
+    state_js_1.S.form = { fix: true, id: f && f.id, group };
+    state_js_1.S.pick = f || null;
+    (0, sheet_js_1.open)(`<h2>${f ? '고정지출 수정' : '고정지출 추가'}</h2><p>${f ? '바꾼 내용은 이번 달부터 들어가요' : '매달 정한 날에 알아서 기록돼요'}</p><div class="f"><label>큰 내역</label><div class="fg">${Object.entries(L.GROUPS).map(([g, { icon }]) => `<button data-a="fixgroup" data-g="${g}" aria-pressed="${g === group}"><span aria-hidden="true">${icon}</span> ${g}</button>`).join('')}</div><label for="fp">세부 내역</label><input class="fld" id="fp" maxlength="30" placeholder="예: 월세" value="${(0, dom_js_1.E)(place)}"><div class="err" id="ep" role="alert"></div><div class="ed"><div><label for="fa">금액 (원)</label><input class="fld" id="fa" inputmode="numeric" placeholder="0" value="${f ? (0, dom_js_1.w)(f.amount) : ''}"></div><div><label for="fd">매달 나가는 날</label><select class="fld" id="fd">${[...Array(31).keys()].map(i => `<option value="${i + 1}" ${f && f.day === i + 1 ? 'selected' : ''}>${i + 1}일</option>`).join('')}</select></div></div><div class="err" id="ea" role="alert"></div></div><button class="go" data-a="savefix">${f ? '저장하기' : '추가하기'}</button>${f ? '<button class="go soft" data-a="stop" style="margin-top:10px">기록은 두고 다음부터 그만 넣기</button><button class="go red" data-a="unfix">고정지출에서 빼기</button><div class="lab" style="font-size:13px;text-align:center;margin-top:10px">빼면 자동으로 들어간 기록도 함께 사라져요</div>' : ''}${preset ? `<button class="go red" data-a="hidepreset" data-p="${(0, dom_js_1.E)(place)}">목록에서 빼기</button>` : ''}<button class="go gray" data-a="close">닫기</button>`);
+    (0, dom_js_1.$)('fa').oninput = e => { const x = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = x ? (0, dom_js_1.w)(+x) : ''; (0, dom_js_1.$)('ea').textContent = ''; };
+    (0, dom_js_1.$)('fp').oninput = () => ((0, dom_js_1.$)('ep').textContent = '');
+}
+function saveFix() {
+    const place = (0, dom_js_1.$)('fp').value.trim(), amount = +(0, dom_js_1.$)('fa').value.replace(/\D/g, ''), day = +(0, dom_js_1.$)('fd').value, { id, group } = state_js_1.S.form, same = (0, ledger_js_1.active)(place);
+    (0, dom_js_1.$)('ep').textContent = !place ? '세부 내역을 입력해 주세요' : same && same.id !== id ? '이미 고정지출에 있어요' : '';
+    (0, dom_js_1.$)('ea').textContent = amount ? '' : '금액을 입력해 주세요';
+    if ((0, dom_js_1.$)('ep').textContent || (0, dom_js_1.$)('ea').textContent)
+        return;
+    if (!id)
+        return (0, add_js_1.pin)(place, amount, day, undefined, group);
+    (0, state_js_1.remember)();
+    const f = state_js_1.S.fixes.find(x => x.id === id), was = L.paid(state_js_1.S.all, f, state_js_1.S.thisYm), root = f.root || f.id;
+    if (L.groupOf(f) !== group)
+        state_js_1.S.fixes.filter(x => (x.root || x.id) === root).forEach(x => { x.group = group; delete x.cat; });
+    if (f.place !== place || f.amount !== amount || f.day !== day) {
+        let n = f;
+        if (f.from < state_js_1.S.thisYm) { // 지난달까지의 기록은 예전 금액 그대로 둔다
+            n = { ...f, id: 'x' + ++state_js_1.S.seq, root, from: state_js_1.S.thisYm, skip: f.skip.filter(m => m >= state_js_1.S.thisYm) };
+            f.until = L.dueDate({ day: 31 }, L.shift(state_js_1.S.thisYm, -1));
+            state_js_1.S.fixes.push(n);
+        }
+        Object.assign(n, { place, amount, day });
+        // 이번 달 결제가 이미 내역에 있었는데 이름을 바꿔 못 알아보게 되면 두 번 잡히지 않게 한다
+        if (was && !L.paid(state_js_1.S.all, n, state_js_1.S.thisYm) && !n.skip.includes(state_js_1.S.thisYm))
+            n.skip.push(state_js_1.S.thisYm);
+    }
+    (0, sheet_js_1.close)();
+    (0, render_js_1.settle)();
+    (0, sheet_js_1.toast)('고정지출을 고쳤어요', true);
+}
+Object.assign(registry_js_1.A, {
+    addfix: d => fixSheet({ group: d.g }),
+    preset: d => fixSheet({ place: d.p, group: d.g, preset: true }),
+    hidepreset: d => { (0, state_js_1.remember)(); state_js_1.S.hide = [...state_js_1.S.hide, d.p]; (0, sheet_js_1.close)(); (0, render_js_1.draw)(); (0, sheet_js_1.toast)(`${d.p}, 목록에서 뺐어요`, true); },
+    fixgroup: d => { state_js_1.S.form.group = d.g; document.querySelectorAll('.fg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === d.g)); },
+    savefix: saveFix,
+    pin: d => { if ((0, dom_js_1.$)('xn') && !(0, dom_js_1.$)('sheet').hidden && !(0, edit_js_1.applyEdit)())
+        return; const t = state_js_1.S.all.find(x => x.id === d.id); if (!(0, ledger_js_1.active)(t.place))
+        (0, add_js_1.pin)(t.place, t.amount, +t.date.slice(8), t.picked); },
+    fix: d => {
+        const f = state_js_1.S.fixes.find(x => x.id === d.id);
+        if (!f.until)
+            return fixSheet({ f, place: f.place, group: L.groupOf(f) });
+        state_js_1.S.pick = f;
+        (0, sheet_js_1.open)(`<h2>${(0, dom_js_1.E)(f.place)}</h2><p>매달 ${f.day}일 · ${(0, dom_js_1.w)(f.amount)}원</p><div class="lab">${+f.until.slice(5, 7)}월까지만 들어가요</div><button class="go red" data-a="unfix">고정지출에서 빼기</button><div class="lab" style="font-size:13px;text-align:center;margin-top:10px">빼면 자동으로 들어간 기록도 함께 사라져요</div><button class="go gray" data-a="close">닫기</button>`);
+    },
+    stop: () => { (0, state_js_1.remember)(); state_js_1.S.pick.until = state_js_1.S.today; (0, sheet_js_1.close)(); (0, render_js_1.draw)(); (0, sheet_js_1.toast)('다음부터 넣지 않아요', true); },
+    unfix: () => { (0, state_js_1.remember)(); const root = state_js_1.S.pick.root || state_js_1.S.pick.id; state_js_1.S.fixes = state_js_1.S.fixes.filter(f => (f.root || f.id) !== root); (0, sheet_js_1.close)(); (0, render_js_1.settle)(); (0, sheet_js_1.toast)(`${state_js_1.S.pick.place}, 고정지출에서 뺐어요`, true); },
+    skip: () => { (0, state_js_1.remember)(); state_js_1.S.fixes.find(f => f.id === state_js_1.S.pick.fix).skip.push(state_js_1.S.pick.date.slice(0, 7)); (0, sheet_js_1.close)(); (0, render_js_1.settle)(); (0, sheet_js_1.toast)('이 달 기록에서 뺐어요', true); },
+});
+},
+"features/add.js"(exports, require) {
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.addSheet = addSheet;
+exports.pin = pin;
+// 직접 추가
+const dom_js_1 = require("app/dom.js");
+const registry_js_1 = require("app/registry.js");
+const render_js_1 = require("app/render.js");
+const sheet_js_1 = require("app/sheet.js");
+const state_js_1 = require("app/state.js");
+const L = __importStar(require("core/index.js"));
+const category_picker_js_1 = require("features/category-picker.js");
+function addSheet(mode) {
+    const inc = mode === 'in', day = state_js_1.S.ym === state_js_1.S.thisYm ? state_js_1.S.today : L.dueDate({ day: 31 }, state_js_1.S.ym);
+    state_js_1.S.form = { inc };
+    (0, sheet_js_1.open)(`<h2>${inc ? '들어온 돈 넣기' : '직접 추가'}</h2><div class="seg" ${mode ? 'style="display:none"' : ''}><button data-a="kind" data-k="out" aria-pressed="true">쓴 돈</button><button data-a="kind" data-k="in" aria-pressed="false">들어온 돈</button></div><div class="f"><label for="fa">금액</label><input class="fld" id="fa" inputmode="numeric" placeholder="0원"><div class="err" id="ea" role="alert"></div><label for="fp" id="lp">${inc ? '어떤 돈인가요?' : '어디에 썼나요?'}</label><input class="fld" id="fp" maxlength="30" placeholder="${inc ? '예: 월급' : '예: 동네 김밥집'}"><div class="err" id="ep" role="alert"></div><button class="auto" id="auto" data-a="openpick" ${inc ? 'style="display:none"' : ''}></button><div id="gp" hidden style="margin-top:10px">${(0, category_picker_js_1.grid)('', 'formcat')}</div><label for="fd">날짜</label><input class="fld" id="fd" type="date" value="${day}" max="${state_js_1.S.today}"><div class="err" id="ed" role="alert"></div></div><button class="go" data-a="save">추가하기</button>`);
+    (0, category_picker_js_1.autoBtn)();
+    (0, dom_js_1.$)('fa').oninput = e => { const x = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = x ? (0, dom_js_1.w)(+x) : ''; (0, dom_js_1.$)('ea').textContent = ''; };
+    (0, dom_js_1.$)('fp').oninput = e => { state_js_1.S.form.place = e.target.value.trim(); (0, dom_js_1.$)('ep').textContent = ''; (0, category_picker_js_1.autoBtn)(); };
+    (0, dom_js_1.$)('fd').oninput = () => ((0, dom_js_1.$)('ed').textContent = '');
+}
+function save() {
+    const a = +(0, dom_js_1.$)('fa').value.replace(/\D/g, ''), d = (0, dom_js_1.$)('fd').value;
+    (0, dom_js_1.$)('ea').textContent = a ? '' : '금액을 입력해 주세요';
+    (0, dom_js_1.$)('ep').textContent = state_js_1.S.form.place ? '' : '내용을 입력해 주세요';
+    (0, dom_js_1.$)('ed').textContent = d && d <= state_js_1.S.today ? '' : '오늘까지의 날짜를 골라 주세요';
+    if ((0, dom_js_1.$)('ea').textContent || (0, dom_js_1.$)('ep').textContent || (0, dom_js_1.$)('ed').textContent)
+        return;
+    state_js_1.S.all.push({ id: 'm' + ++state_js_1.S.seq, manual: true, date: d, time: '', place: state_js_1.S.form.place, inc: state_js_1.S.form.inc, amount: a, picked: state_js_1.S.form.cat, method: '' });
+    state_js_1.S.ym = d.slice(0, 7);
+    state_js_1.S.q = '';
+    (0, sheet_js_1.close)();
+    (0, render_js_1.draw)(true);
+    (0, sheet_js_1.toast)(`${state_js_1.S.form.place} ${(0, dom_js_1.w)(a)}원을 추가했어요`);
+}
+function pin(place, amount, day, c, group) {
+    state_js_1.S.fixes.push({ id: 'x' + ++state_js_1.S.seq, place, amount, day, cat: c, group: group || L.groupOf({ place }), from: state_js_1.S.thisYm, until: '', skip: [] });
+    (0, sheet_js_1.close)();
+    (0, render_js_1.draw)();
+    (0, sheet_js_1.toast)(`${place}, 이제 매달 ${day}일에 들어가요`);
+}
+Object.assign(registry_js_1.A, {
+    add: () => addSheet(),
+    save,
+    kind: d => { state_js_1.S.form.inc = d.k === 'in'; document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === d.k)); (0, dom_js_1.$)('lp').textContent = state_js_1.S.form.inc ? '어떤 돈인가요?' : '어디에 썼나요?'; (0, dom_js_1.$)('auto').hidden = state_js_1.S.form.inc; (0, dom_js_1.$)('auto').style.display = state_js_1.S.form.inc ? 'none' : ''; (0, dom_js_1.$)('gp').hidden = true; },
 });
 },
 "features/edit.js"(exports, require) {
@@ -1380,6 +1453,7 @@ function applyEdit() {
     else {
         t = (0, ledger_js_1.change)(state_js_1.S.pick, { place, amount });
         delete t.pinned;
+        delete t.group;
         if (was && (0, ledger_js_1.cat)(t) !== was && !state_js_1.S.fixed[place])
             t.picked = was; // 이름을 바꿔도 카테고리는 그대로
         const before = state_js_1.S.all;
@@ -1498,14 +1572,120 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.visible = exports.shown = void 0;
 // 내역 검색
+const components_js_1 = require("app/components.js");
 const ledger_js_1 = require("app/ledger.js");
 const state_js_1 = require("app/state.js");
 const L = __importStar(require("core/index.js"));
-const shown = m => m.list.filter(t => (t.place + (t.inc ? '수입' : (0, ledger_js_1.cat)(t))).toLowerCase().includes(state_js_1.S.q.toLowerCase()));
+const shown = m => m.list.filter(t => (t.place + (t.inc ? '수입' : (0, components_js_1.nm)((0, ledger_js_1.cat)(t)))).toLowerCase().includes(state_js_1.S.q.toLowerCase()));
 exports.shown = shown;
 // 여러 개 골라 빼기. 검색으로 가려진 내역은 고른 것에서 빠진다.
 const visible = () => (0, exports.shown)(L.month((0, ledger_js_1.eff)(), state_js_1.S.ym, state_js_1.S.fixed));
 exports.visible = visible;
+},
+"features/analysis.js"(exports, require) {
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+// 분석 화면: 지난달 비교 그래프와 도넛
+const components_js_1 = require("app/components.js");
+const dom_js_1 = require("app/dom.js");
+const ledger_js_1 = require("app/ledger.js");
+const registry_js_1 = require("app/registry.js");
+const state_js_1 = require("app/state.js");
+const L = __importStar(require("core/index.js"));
+Object.assign(registry_js_1.V, {
+    chart(m) {
+        const p = L.pace((0, ledger_js_1.eff)(), state_js_1.S.ym), sl = L.slices(m.cats), tot = sl.reduce((s, x) => s + x.sum, 0), pct = x => Math.round(x / tot * 100);
+        return `<div class="top"><h1>분석</h1>${(0, components_js_1.months)()}</div>
+    <section class="card"><h2>지난달과 비교</h2>${(0, components_js_1.cmp)(m)}${lines(p)}</section>
+    <section class="card"><h2>어디에 많이 썼을까요?</h2>${sl.length ? donut(sl, tot, pct) + sl.map(c => `<${c.n ? 'div' : 'button'} class="it" ${c.n ? '' : `data-a="cat" data-c="${(0, dom_js_1.E)(c.name)}"`}><i class="dot" style="background:${(0, components_js_1.look)(c.name)[1]}"></i><span class="t"><b>${c.n ? '' : (0, components_js_1.look)(c.name)[0] + ' '}${(0, dom_js_1.E)((0, components_js_1.nm)(c.name))}${c.n ? ` ${c.n}개` : ''}</b></span><span class="r"><b>${(0, dom_js_1.w)(c.sum)}원</b><small>${pct(c.sum)}%</small></span></${c.n ? 'div' : 'button'}>`).join('') : '<div class="empty">이 달에는 쓴 내역이 없어요</div>'}</section>`;
+    },
+});
+// 지난달 비교 선 그래프
+const G = { W: 320, H: 190, l: 34, r: 10, t: 14, b: 24 };
+let plot = null;
+function lines({ cur, prev }) {
+    const n = Math.max(cur.length, prev ? prev.length : 0, 28), top = Math.max(...cur, ...(prev || []), 10000), raw = top / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw), max = step * 3;
+    const x = i => G.l + i / (n - 1) * (G.W - G.l - G.r), y = v => G.t + (1 - Math.max(v, 0) / max) * (G.H - G.t - G.b), path = a => a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+    const mm = +state_js_1.S.ym.slice(5), pm = +L.shift(state_js_1.S.ym, -1).slice(5), e = cur.length - 1;
+    plot = { cur, prev, n, x, y, mm, pm };
+    return `<div class="leg"><span><i style="background:#257de0"></i>${mm}월</span>${prev ? `<span><i style="background:#8b95a1"></i>${pm}월</span>` : ''}</div>
+    <div class="plot"><svg id="plot" viewBox="0 0 ${G.W} ${G.H}" tabindex="0" role="img" aria-label="날짜별로 쌓인 지출. ${mm}월은 ${e + 1}일까지 ${(0, dom_js_1.w)(cur[e])}원${prev ? `, ${pm}월은 같은 날까지 ${(0, dom_js_1.w)(prev[Math.min(e, prev.length - 1)])}원, 한 달 전체 ${(0, dom_js_1.w)(prev[prev.length - 1])}원` : ''}. 좌우 화살표로 날짜별 금액을 볼 수 있어요">
+    ${[0, 1, 2, 3].map(k => `<line x1="${G.l}" x2="${G.W - G.r}" y1="${y(k * step)}" y2="${y(k * step)}" stroke="#e5e8eb"/><text x="${G.l - 6}" y="${y(k * step) + 3.5}" text-anchor="end">${k ? (0, dom_js_1.man)(k * step) : 0}</text>`).join('')}
+    ${[1, 10, 20, n].map(d => `<text x="${x(d - 1)}" y="${G.H - 6}" text-anchor="${d === n ? 'end' : d === 1 ? 'start' : 'middle'}">${d}일</text>`).join('')}
+    ${prev ? `<path d="${path(prev)}" stroke="#8b95a1"/>` : ''}<path d="${path(cur)}" stroke="#257de0" stroke-width="2.5"/><circle cx="${x(e)}" cy="${y(cur[e])}" r="4.5" fill="#257de0" stroke="#fff" stroke-width="2"/><g id="cross"></g></svg><div id="tip" aria-live="polite" hidden></div></div>`;
+}
+function wirePlot() {
+    const s = (0, dom_js_1.$)('plot');
+    if (!s)
+        return;
+    const P = plot;
+    let at = P.cur.length - 1;
+    const hide = () => { (0, dom_js_1.$)('tip').hidden = true; (0, dom_js_1.$)('cross').innerHTML = ''; };
+    const show = i => {
+        at = Math.max(0, Math.min(P.n - 1, i));
+        const pt = (a, c) => (a && a[at] !== undefined ? `<circle cx="${P.x(at)}" cy="${P.y(a[at])}" r="4.5" fill="${c}" stroke="#fff" stroke-width="2"/>` : '');
+        (0, dom_js_1.$)('cross').innerHTML = `<line x1="${P.x(at)}" x2="${P.x(at)}" y1="${G.t}" y2="${G.H - G.b}" stroke="#8b95a1"/>${pt(P.prev, '#8b95a1')}${pt(P.cur, '#257de0')}`;
+        const t = (0, dom_js_1.$)('tip'), ln = (a, m) => (a && a[at] !== undefined ? `<div><span>${m}월</span><b>${(0, dom_js_1.w)(a[at])}원</b></div>` : '');
+        t.innerHTML = `<small>${at + 1}일까지</small>${ln(P.cur, P.mm)}${ln(P.prev, P.pm)}`;
+        t.hidden = false;
+        const W = s.clientWidth, px = P.x(at) / G.W * W;
+        t.style.left = Math.max(0, Math.min(W - t.offsetWidth, px > W / 2 ? px - t.offsetWidth - 10 : px + 10)) + 'px';
+    };
+    const mv = e => { const b = s.getBoundingClientRect(); show(Math.round(((e.clientX - b.left) / b.width * G.W - G.l) / (G.W - G.l - G.r) * (P.n - 1))); };
+    s.onpointerdown = mv;
+    s.onpointermove = mv;
+    s.onpointerleave = e => { if (e.pointerType === 'mouse')
+        hide(); };
+    s.onblur = hide;
+    s.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) {
+        e.preventDefault();
+        show((0, dom_js_1.$)('tip').hidden ? at : at + d);
+    } };
+}
+// 도넛. 조각마다 아이콘을 붙여 색만으로 구분하지 않게 한다
+function donut(sl, tot, pct) {
+    let a = 0;
+    const R = 74, C = 2 * Math.PI * R, one = sl.length === 1;
+    const seg = sl.map(c => { const f = c.sum / tot, m = (a + f / 2) * 2 * Math.PI - Math.PI / 2, o = `<circle class="seg-d" data-name="${(0, dom_js_1.E)((0, components_js_1.nm)(c.name))}" data-sum="${c.sum}" cx="110" cy="110" r="${R}" stroke="${(0, components_js_1.look)(c.name)[1]}" stroke-dasharray="${Math.max(f * C - (one ? 0 : 2.5), 1)} ${C}" stroke-dashoffset="${-a * C}" transform="rotate(-90 110 110)"/>`; a += f; return [o, f >= 0.05 && !c.n ? `<text class="ico" x="${110 + 100 * Math.cos(m)}" y="${110 + 100 * Math.sin(m) + 6}" text-anchor="middle">${(0, components_js_1.look)(c.name)[0]}</text>` : '']; });
+    return `<svg class="donut" viewBox="-4 -4 228 228" role="img" aria-label="${sl.map(c => `${(0, dom_js_1.E)((0, components_js_1.nm)(c.name))} ${pct(c.sum)}%`).join(', ')}">${seg.map(x => x[0]).join('')}${seg.map(x => x[1]).join('')}<text id="dn" x="110" y="102" text-anchor="middle">가장 많이 쓴 곳</text><text id="dv" x="110" y="126" text-anchor="middle">${(0, dom_js_1.E)((0, components_js_1.nm)(sl[0].name))}</text></svg>`;
+}
+function wireDonut() {
+    document.querySelectorAll('.seg-d').forEach(c => { c.onpointerenter = c.onclick = () => { (0, dom_js_1.$)('dn').textContent = c.dataset.name; (0, dom_js_1.$)('dv').textContent = (0, dom_js_1.w)(+c.dataset.sum) + '원'; document.querySelectorAll('.seg-d').forEach(x => x.classList.toggle('dim', x !== c)); }; });
+}
+registry_js_1.wires.push(wirePlot, wireDonut);
 },
 "features/list.js"(exports, require) {
 "use strict";
@@ -1657,6 +1837,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.read = read;
 // 엑셀 넣기
+const components_js_1 = require("app/components.js");
 const dom_js_1 = require("app/dom.js");
 const ledger_js_1 = require("app/ledger.js");
 const registry_js_1 = require("app/registry.js");
@@ -1691,7 +1872,7 @@ async function read() {
         state_js_1.S.q = '';
         (0, render_js_1.draw)(true);
         const etc = r.txs.filter(t => !t.inc && !state_js_1.S.fixed[t.place] && !L.guess(t)).length, n = r.txs.filter(t => !t.inc).length;
-        (0, sheet_js_1.open)(`<h2>${(0, dom_js_1.w)(r.txs.length)}건을 넣었어요</h2><p>쓴 내역 ${(0, dom_js_1.w)(n)}건 중 ${(0, dom_js_1.w)(n - etc)}건을 자동으로 분류했어요</p>${[['분류하지 못해 개인소비로 둔 내역', etc], ['내 계좌끼리 옮긴 돈·카드 대금 (제외)', r.moved], ['외화 결제 (제외)', r.foreign], ['읽지 못한 줄', r.bad]].filter(x => x[1]).map(x => `<div class="day" style="margin:10px 0"><span>${x[0]}</span><span>${(0, dom_js_1.w)(x[1])}건</span></div>`).join('')}<button class="go" data-a="close">확인</button>`);
+        (0, sheet_js_1.open)(`<h2>${(0, dom_js_1.w)(r.txs.length)}건을 넣었어요</h2><p>쓴 내역 ${(0, dom_js_1.w)(n)}건 중 ${(0, dom_js_1.w)(n - etc)}건을 자동으로 분류했어요</p>${[[`분류하지 못해 ${(0, dom_js_1.E)((0, components_js_1.nm)('개인소비'))}로 둔 내역`, etc], ['내 계좌끼리 옮긴 돈·카드 대금 (제외)', r.moved], ['외화 결제 (제외)', r.foreign], ['읽지 못한 줄', r.bad]].filter(x => x[1]).map(x => `<div class="day" style="margin:10px 0"><span>${x[0]}</span><span>${(0, dom_js_1.w)(x[1])}건</span></div>`).join('')}<button class="go" data-a="close">확인</button>`);
     }
     catch (e) {
         if (state_js_1.S.file !== bytes)
@@ -1790,7 +1971,7 @@ function join() {
     const before = state_js_1.S.all, ids = new Set(l.map(t => t.id));
     l.filter(t => t.fix).forEach(t => state_js_1.S.fixes.find(f => f.id === t.fix).skip.push((0, ledger_js_1.monthOf)(t)));
     state_js_1.S.gone = state_js_1.S.gone.concat(l.filter(t => !t.manual).map(state_js_1.key));
-    const parts = l.flatMap(t => t.parts || [t]).map(({ fix, pinned, ...t }) => (fix ? { ...t, id: 'm' + ++state_js_1.S.seq, picked: (0, ledger_js_1.cat)({ ...t, pinned: true }) } : t));
+    const parts = l.flatMap(t => t.parts || [t]).map(({ fix, pinned, group, ...t }) => (fix ? { ...t, id: 'm' + ++state_js_1.S.seq, picked: (0, ledger_js_1.cat)({ ...t, pinned: true, group }) } : t));
     const t = { id: 'm' + ++state_js_1.S.seq, manual: true, date: l.map(x => x.date).sort().pop(), time: '', place, inc: l[0].inc, amount: l.reduce((s, x) => s + x.amount, 0), method: '', parts, ...(state_js_1.S.form.cat ? { picked: state_js_1.S.form.cat } : {}) };
     state_js_1.S.all = [...state_js_1.S.all.filter(x => !ids.has(x.id)), t];
     (0, ledger_js_1.keepFixes)(before, l.map(ledger_js_1.monthOf));
@@ -1879,7 +2060,7 @@ function backupSheet() {
     };
 }
 async function exportBackup() {
-    const file = new File([JSON.stringify({ app: 'money-flow', version: 1, date: state_js_1.S.today, state: { all: state_js_1.S.all, fixes: state_js_1.S.fixes, gone: state_js_1.S.gone, fixed: state_js_1.S.fixed, seq: state_js_1.S.seq } })], `머니플로우-백업-${state_js_1.S.today}.json`, { type: 'application/json' });
+    const file = new File([JSON.stringify({ app: 'money-flow', version: 1, date: state_js_1.S.today, state: (0, state_js_1.saving)() })], `머니플로우-백업-${state_js_1.S.today}.json`, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
             await navigator.share({ files: [file] });
@@ -1904,7 +2085,7 @@ Object.assign(registry_js_1.A, {
     export: exportBackup,
     pickbackup: () => { (0, dom_js_1.$)('bf').value = ''; (0, dom_js_1.$)('bf').click(); },
     restore: () => { if (!restore)
-        return; (0, state_js_1.remember)(); ({ all: state_js_1.S.all, fixes: state_js_1.S.fixes, gone: state_js_1.S.gone, fixed: state_js_1.S.fixed, seq: state_js_1.S.seq } = restore); restore = null; state_js_1.S.ym = (0, ledger_js_1.newest)(); (0, sheet_js_1.close)(); (0, render_js_1.draw)(true); (0, sheet_js_1.toast)('백업을 불러왔어요', true); },
+        return; (0, state_js_1.remember)(); Object.assign(state_js_1.S, restore); restore = null; state_js_1.S.ym = (0, ledger_js_1.newest)(); (0, sheet_js_1.close)(); (0, render_js_1.draw)(true); (0, sheet_js_1.toast)('백업을 불러왔어요', true); },
 });
 }
 }, C = {};
